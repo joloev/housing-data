@@ -1,0 +1,35 @@
+load("@rules_java//java:defs.bzl", "java_binary")
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+
+package(default_visibility = ["//visibility:public"])
+
+java_binary(
+    name = "bff",
+    srcs = glob(["src/main/java/**/*.java"]),
+    main_class = "com.housingdata.bff.BffApplication",
+)
+
+pkg_tar(
+    name = "bff_layer",
+    srcs = [":bff_deploy.jar"],
+    package_dir = "/app",
+)
+
+oci_image(
+    name = "bff_image",
+    base = "@distroless_java21",
+    entrypoint = [
+        "java",
+        "-jar",
+        "/app/bff_deploy.jar",
+    ],
+    exposed_ports = ["8080"],
+    tars = [":bff_layer"],
+)
+
+oci_load(
+    name = "bff_image_tarball",
+    image = ":bff_image",
+    repo_tags = ["housing-data/bff:latest"],
+)

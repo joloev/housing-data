@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: housing-data-postgres
+    environment:
+      POSTGRES_DB: housing_data
+      POSTGRES_USER: housing_data
+      POSTGRES_PASSWORD: housing_data
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U housing_data -d housing_data"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  collector-ingestor:
+    image: housing-data/collector-ingestor:latest
+    container_name: housing-data-collector-ingestor
+    environment:
+      PORT: "8081"
+      DATABASE_URL: jdbc:postgresql://postgres:5432/housing_data
+      DATABASE_USER: housing_data
+      DATABASE_PASSWORD: housing_data
+      COLLECTOR_SOURCE_URL: "https://www.booli.se/sok/slutpriser?areaIds=883816&objectType=L%C3%A4genhet"
+      COLLECTOR_MIN_SOLD_DATE: "2023-01-01"
+      COLLECTOR_START_PAGE: "1"
+      COLLECTOR_MAX_PAGES: "1200"
+      COLLECTOR_PAGE_DELAY_MIN_MILLIS: "2500"
+      COLLECTOR_PAGE_DELAY_MAX_MILLIS: "3000"
+      COLLECTOR_DETAIL_DELAY_MIN_MILLIS: "2500"
+      COLLECTOR_DETAIL_DELAY_MAX_MILLIS: "3000"
+      COLLECTOR_AUTO_INGEST: "false"
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bff:
+    image: housing-data/bff:latest
+    container_name: housing-data-bff
+    environment:
+      PORT: "8080"
+      COLLECTOR_SERVICE_URL: http://collector-ingestor:8081
+    ports:
+      - "8080:8080"
+    depends_on:
+      - collector-ingestor
+
+  frontend:
+    build:
+      context: ../frontend
+    container_name: housing-data-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - bff
+
+volumes:
+  postgres_data:

@@ -1,0 +1,38 @@
+load("@rules_java//java:defs.bzl", "java_binary")
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+
+package(default_visibility = ["//visibility:public"])
+
+java_binary(
+    name = "collector_ingestor",
+    srcs = glob(["src/main/java/**/*.java"]),
+    deps = [
+        "@maven//:org_postgresql_postgresql",
+    ],
+    main_class = "com.housingdata.collector.CollectorIngestorApplication",
+)
+
+pkg_tar(
+    name = "collector_ingestor_layer",
+    srcs = [":collector_ingestor_deploy.jar"],
+    package_dir = "/app",
+)
+
+oci_image(
+    name = "collector_ingestor_image",
+    base = "@distroless_java21",
+    entrypoint = [
+        "java",
+        "-jar",
+        "/app/collector_ingestor_deploy.jar",
+    ],
+    exposed_ports = ["8081"],
+    tars = [":collector_ingestor_layer"],
+)
+
+oci_load(
+    name = "collector_ingestor_image_tarball",
+    image = ":collector_ingestor_image",
+    repo_tags = ["housing-data/collector-ingestor:latest"],
+)

@@ -1,0 +1,9 @@
+bazel-*
+*.class
+*.log
+.idea/
+*.iml
+.DS_Store
+target/
+build/
+out/
