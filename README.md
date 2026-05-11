@@ -10,6 +10,9 @@ The current implementation is a local skeleton. It has working HTTP services,
 health checks, PostgreSQL-backed sold-item data, a Collector sold-items scraper, a
 frontend container placeholder, and container targets.
 
+Development is expected to happen on feature branches, with pull requests used
+for review and merging into `main`.
+
 ## Repository Structure
 
 ```text
